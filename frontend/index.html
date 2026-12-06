@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>StockLens AI | Research Lab</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header>
+      <div class="shell top">
+        <div class="brand">
+          StockLens <span>AI</span>
+        </div>
+        <span class="tag" id="dataMode">Saved starter data</span>
+      </div>
+    </header>
+    <main class="shell">
+      <section class="hero">
+        <div class="kicker">
+          Equity research workspace
+        </div>
+        <h1>Stock research and comparison</h1>
+        <p>One-to-three-year screening horizon · Look up a ticker, compare up to three stocks, and inspect the data behind each result.</p>
+      </section>
+      <!-- Ticker search and comparison controls -->
+      <section class="panel lookup" aria-label="Ticker lookup">
+        <div>
+          <h2>Look up a stock</h2>
+          <form id="lookup">
+            <input id="ticker" type="text" aria-label="Ticker symbol" placeholder="AAPL, NVDA, BRK.B, SHOP.TO" autocomplete="off" maxlength="20" required>
+            <button id="load" class="primary">Load ticker</button>
+          </form>
+        </div>
+        <p id="lookupStatus" class="small" role="status">Start with the verified snapshot or look up a ticker.</p>
+      </section>
+      <section class="panel controls" aria-label="Comparison settings">
+        <fieldset>
+          <legend>Companies · choose up to 3</legend>
+          <div class="chips" id="companies">
+          </div>
+        </fieldset>
+        <label>
+          <span class="label">Risk profile</span>
+          <select id="profile">
+            <option>Balanced</option>
+            <option>Conservative</option>
+            <option>Growth</option>
+          </select>
+        </label>
+        <label>
+          <span class="label">Data scenario</span>
+          <select id="scenario">
+            <option value="ready">Normal data</option>
+            <option value="stale">Stale price</option>
+            <option value="missing">Missing margin</option>
+            <option value="eps">Nonpositive earnings</option>
+            <option value="period">Reporting-period mismatch</option>
+          </select>
+        </label>
+        <button id="reset">Reset demo</button>
+      </section>
+      <!-- Fundamentals comparison and explanations -->
+      <section class="panel">
+        <h2>Comparison</h2>
+        <p class="small">Toggle ownership to see how it affects the label. Select a company to inspect its score and evidence.</p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Company</th><th>Owned</th><th>Close / date</th><th>TTM growth</th><th>Op. margin</th><th>Debt/assets</th><th>P/E</th><th>Volatility</th><th>Score</th><th>Screening label</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+            </tbody>
+          </table>
+        </div>
+        <p class="small" style="margin:10px 0 0" id="status" role="status"></p>
+      </section>
+      <section class="panel" aria-labelledby="reasonTitle">
+        <h2 id="reasonTitle">Why StockLens gives each suggestion</h2>
+        <div id="suggestionReasons" class="reason-grid" aria-live="polite">
+        </div>
+      </section>
+      <!-- Market quotes, model results, and price chart -->
+      <section class="panel">
+        <h2>AI trading signals</h2>
+        <p class="small">Experimental 20-session outlook based on adjusted closing prices. Signals are for research.</p>
+        <section aria-labelledby="quotesTitle">
+          <h3 id="quotesTitle">Market quotes</h3>
+          <p id="quoteStatus" class="small" role="status">Checking quote connection…</p>
+          <ul id="quoteList"></ul>
+          <button id="refreshResearch" type="button">Refresh selected research</button> <span id="researchStatus" role="status"></span> <button id="refreshQuotes" type="button">Refresh quotes</button>
+        </section>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticker</th><th>As of</th><th>Model upside estimate</th><th>Research signal</th><th>Historic directional accuracy</th>
+              </tr>
+            </thead>
+            <tbody id="forecasts">
+            </tbody>
+          </table>
+        </div>
+        <details class="small" style="margin-top:12px">
+          <summary>How the model earns a signal</summary>
+          <p>StockLens fits a regularized logistic regression for each ticker using 5-, 20-, and 60-session momentum and 20-session volatility. It walks forward through later observations using training labels that were already known on each forecast date. Test windows are spaced 20 sessions apart. The baseline always predicts the direction most common in the training period.</p>
+          <p>A Buy or Sell signal requires an upside estimate of at least 60% or at most 40%, at least five test windows, and accuracy above the baseline. A model that passes those checks with an estimate between 40% and 60% shows Hold. Withheld means the model did not pass its checks. Historical accuracy is a small-sample directional check. The upside estimate is uncalibrated and the test excludes trading costs.</p>
+        </details>
+      </section>
+      <section class="panel">
+        <h2>Adjusted price performance</h2>
+        <p class="small">Each series starts at 0% on its first shared date. Local-currency returns, without an FX conversion.</p>
+        <canvas id="chart" class="chart" aria-label="Comparison of adjusted closing price returns" role="img"></canvas>
+        <div id="chartKey" class="key small">
+        </div>
+      </section>
+      <!-- Score walkthrough and filing evidence -->
+      <div class="split">
+        <section class="panel" aria-labelledby="scoreTitle">
+          <h2 id="scoreTitle">Score breakdown</h2>
+          <div id="breakdown" aria-live="polite">
+          </div>
+          <details id="inputs" class="small" style="margin-top:12px">
+            <summary>View calculation inputs</summary>
+            <div id="inputDetails">
+            </div>
+          </details>
+          <details id="rubric" class="small" style="margin-top:12px">
+            <summary>View scoring bands</summary>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Metric</th><th>0 points</th><th>50 points</th><th>100 points</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Revenue growth</td><td>&lt;0%</td><td>0% to &lt;10%</td><td>≥10%</td>
+                  </tr>
+                  <tr>
+                    <td>Operating margin</td><td>&lt;5%</td><td>5% to &lt;15%</td><td>≥15%</td>
+                  </tr>
+                  <tr>
+                    <td>Debt / assets</td><td>&gt;60%</td><td>30%–60%</td><td>&lt;30%</td>
+                  </tr>
+                  <tr>
+                    <td>Positive trailing P/E</td><td>&gt;35×</td><td>&gt;20× to 35×</td><td>≤20×</td>
+                  </tr>
+                  <tr>
+                    <td>Annualized volatility</td><td>&gt;40%</td><td>20%–40%</td><td>&lt;20%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+        <section class="panel">
+          <h2 id="evidenceTitle">Filing evidence</h2>
+          <div id="sourceLinks" class="small">
+          </div>
+          <p id="evidenceMeta" class="small"></p>
+          <details id="filing">
+            <summary>Open filing evidence</summary>
+            <blockquote id="passage"></blockquote>
+          </details>
+          <h2 style="margin-top:18px;font-size:18px">Ask the evidence assistant</h2>
+          <h3 class="broker-heading"><span class="broker-icon" aria-hidden="true">👨🏻‍💼</span> StockLens Broker Chat</h3>
+          <p class="small">Ask about quotes, fundamentals, forecasts, or filing risks for the stocks on your dashboard.</p>
+          <form id="ask">
+            <input type="text" id="question" aria-label="Question about the selected company" placeholder="What business risks does the filing report?" required>
+            <button class="primary">Ask</button>
+          </form>
+          <div class="chips">
+            <button type="button" id="risk">Ask about risks</button><button type="button" id="target">Ask for a price target</button>
+          </div>
+          <p id="answer" class="small" style="margin-top:12px" aria-live="polite">Choose a sample question or type your own.</p>
+        </section>
+      </div>
+      <footer class="small">
+        Screening rules v1.0 for research and education. Historical SEC and market data. The evidence assistant retrieves curated filing summaries. Scenario switches simulate failures without changing source data.
+      </footer>
+    </main>
+    <!-- Load saved data, the forecast model, and then the dashboard -->
+    <script src="snapshot.js"></script>
+    <script src="forecast.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
